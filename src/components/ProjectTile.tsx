@@ -3,13 +3,14 @@ import type { PointerEvent as ReactPointerEvent } from 'react';
 import { hasMeetings } from '../lib/api';
 import { focusElement } from '../lib/focus';
 import { todayIso } from '../lib/format';
+import { formatMoney, hasMoney, jobMoney } from '../lib/money';
 import { groupOf, useProjectGroups } from '../lib/projectGroups';
 import { pageHref } from '../lib/useRoute';
 import { JOB_STAGES, PROJECT_STATES } from '../lib/types';
 import type { JobStage, Meeting, Page, ProjectState } from '../lib/types';
 import { liveTasks, useWorkspace } from '../lib/useWorkspace';
 import { EditableText } from './EditableText';
-import { EmojiPicker } from './EmojiPicker';
+import { EmojiPicker, IconPopover } from './EmojiPicker';
 import { Icon } from './Icon';
 
 // Zakázka má fázi (Poptávka → Vyfakturováno) a k ní jen příznak Hoří; ostatní stavy jsou pro produkty.
@@ -61,15 +62,30 @@ interface TileProps {
 }
 
 function TileMenu({ page, onMove, canMoveBack, canMoveForward }: Pick<TileProps, 'page' | 'onMove' | 'canMoveBack' | 'canMoveForward'>) {
-  const { actions } = useWorkspace();
+  const { actions, pages } = useWorkspace();
   const { options, move, duplicate, normalize } = useProjectGroups();
   const [open, setOpen] = useState(false);
+  const [appearance, setAppearance] = useState(false);
   const ref = useOutsideClose(open, () => setOpen(false));
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const current = normalize(groupOf(page));
+  const colorsEnabled = pages.some((p) => p.color !== undefined);
 
   return (
     <div className="tile-menu" ref={ref}>
+      {appearance && (
+        <IconPopover
+          anchor={buttonRef.current}
+          onClose={() => setAppearance(false)}
+          value={page.icon}
+          onChange={(icon) => actions.update('pages', page.id, { icon })}
+          color={page.color}
+          onColorChange={colorsEnabled ? (color) => actions.update('pages', page.id, { color }) : undefined}
+          colorHint={colorsEnabled ? undefined : 'Barvy karet potřebují v Supabase spustit migration-010.sql.'}
+        />
+      )}
       <button
+        ref={buttonRef}
         type="button"
         className="icon-btn"
         aria-label={`Upravit dlaždici ${page.title || 'projekt'}`}
@@ -80,6 +96,16 @@ function TileMenu({ page, onMove, canMoveBack, canMoveForward }: Pick<TileProps,
       </button>
       {open && (
         <div className="popover tile-popover">
+          <button
+            type="button"
+            className="btn-quiet"
+            onClick={() => {
+              setOpen(false);
+              setAppearance(true);
+            }}
+          >
+            <Icon name="grid" size={16} /> Ikona a barva
+          </button>
           <label className="stack-field">
             Přesunout do
             <select
@@ -139,6 +165,7 @@ export function ProjectTile({ page, dropHint, dragging, onDragStart, ...menu }: 
   const client = page.kind === 'job' ? (companyName ?? contact?.name ?? null) : null;
   const person = companyName ? contact?.name : null;
   const colorsEnabled = workspace.pages.some((p) => p.color !== undefined);
+  const money = page.kind === 'job' ? jobMoney(page, workspace.price_items) : null;
   const classes = ['project-tile', `is-${state}`, dragging && 'is-drag-source', dropHint && `drop-${dropHint}`];
   const meeting = activeMeeting(workspace.meetings);
   const notes = workspace.meeting_notes.filter((n) => n.page_id === page.id && n.body.trim());
@@ -162,15 +189,18 @@ export function ProjectTile({ page, dropHint, dragging, onDragStart, ...menu }: 
         }}
       >
         <span className="project-grip" aria-hidden="true"><Icon name="grip" size={14} /></span>
-        <EmojiPicker
-          variant="tile"
-          label={`Ikona a barva: ${page.title || 'projekt'}`}
-          value={page.icon}
-          onChange={(icon) => actions.update('pages', page.id, { icon })}
-          color={page.color}
-          onColorChange={colorsEnabled ? (color) => actions.update('pages', page.id, { color }) : undefined}
-          colorHint={colorsEnabled ? undefined : 'Barvy karet potřebují v Supabase spustit migration-010.sql.'}
-        />
+        {/* Ikona jen když ji někdo nastavil; jinak se mění přes menu ⋯ → Ikona a barva. */}
+        {page.icon && (
+          <EmojiPicker
+            variant="tile"
+            label={`Ikona a barva: ${page.title || 'projekt'}`}
+            value={page.icon}
+            onChange={(icon) => actions.update('pages', page.id, { icon })}
+            color={page.color}
+            onColorChange={colorsEnabled ? (color) => actions.update('pages', page.id, { color }) : undefined}
+            colorHint={colorsEnabled ? undefined : 'Barvy karet potřebují v Supabase spustit migration-010.sql.'}
+          />
+        )}
         <div className="project-name">
           <a className="project-title" href={pageHref(page.id)} draggable={false}>{page.title || 'Bez názvu'}</a>
           {client && (
@@ -182,6 +212,13 @@ export function ProjectTile({ page, dropHint, dragging, onDragStart, ...menu }: 
         </div>
         <TileMenu page={page} {...menu} />
       </header>
+
+      {money && hasMoney(money.offered) && (
+        <p className="project-value">
+          <strong>{formatMoney(money.offered)}</strong>
+          {hasMoney(money.approved) && <span className="is-approved">schváleno {formatMoney(money.approved)}</span>}
+        </p>
+      )}
 
       <EditableText
         className="project-status"

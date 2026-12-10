@@ -90,7 +90,7 @@ export function useProjectGroups() {
 
   // Nový produkt rovnou ve skupině vývoje.
   const createProduct = (group: string, extra: Partial<Page> = {}) =>
-    actions.createPage('product', { icon: '📦', ...extra, ...(tracks && group !== DEV_UNSORTED ? { track: group as ProductTrack } : {}) });
+    actions.createPage('product', { ...extra, ...(tracks && group !== DEV_UNSORTED ? { track: group as ProductTrack } : {}) });
 
   return { industries, options, pinnedIn, normalize, move, duplicate, devGroups, devLabel, createProduct, tracks };
 }

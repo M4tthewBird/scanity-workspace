@@ -373,7 +373,8 @@ export function createWorkspaceStore(userId: string, backend: Backend = api) {
     return insert('pages', {
       kind,
       title: '',
-      icon: '📄',
+      // Zakázka a produkt jsou na Přehledu bez ikony, dokud ji někdo nenastaví.
+      icon: kind === 'job' || kind === 'product' ? '' : '📄',
       description: '',
       tags: [],
       position: between(last?.position),
@@ -468,7 +469,6 @@ export function createWorkspaceStore(userId: string, backend: Backend = api) {
     });
     const jobId = createPage('job', {
       title: input.title.trim(),
-      icon: '💼',
       stage: 'poptavka',
       industry_id: input.industryId ?? null,
       company_id: companyId,

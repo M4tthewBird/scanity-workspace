@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { PointerEvent as ReactPointerEvent } from 'react';
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import { useColumnOrder } from '../lib/columnOrder';
 import { formatMoney, hasMoney, jobMoney, sumMoney } from '../lib/money';
 import { byPosition } from '../lib/order';
@@ -75,6 +75,10 @@ function Tiles({ items, drag, onDragStart }: {
     </>
   );
 }
+
+// Sousední sloupce mají jiný odstín (pozadí a tečka u názvu), ať je jasné, kde člověk je.
+const COLUMN_TINTS = 6;
+const columnTint = (index: number) => ({ '--col': `var(--col-${index % COLUMN_TINTS})` }) as CSSProperties;
 
 interface Column {
   key: string;
@@ -205,7 +209,12 @@ export function ProjectBoard() {
     const { key, items, industry } = column;
     const sum = columnSum(items);
     return (
-      <section className={`${groupClass(key)} ${column.dev ? 'is-dev' : ''}`} data-group={key} key={key}>
+      <section
+        className={`${groupClass(key)} ${column.dev ? 'is-dev' : ''}`}
+        data-group={key}
+        key={key}
+        style={columnTint(index)}
+      >
         <header className="group-head">
           {column.kicker && <span className="group-kicker">{column.kicker}</span>}
           {industry ? (
@@ -279,6 +288,7 @@ export function ProjectBoard() {
               <button
                 type="button"
                 key={c.key}
+                style={columnTint(ordered.indexOf(c))}
                 className={`board-tab ${nav.visible.includes(c.key) ? 'is-visible' : ''}`}
                 onClick={() => nav.scrollTo(c.key)}
               >

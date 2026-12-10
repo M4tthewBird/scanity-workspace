@@ -4985,47 +4985,6 @@ a.room-block-title:hover {
   font-variant-numeric: tabular-nums;
 }
 
-/* Peníze na Přehledu */
-.dash-money {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 36px;
-  margin-top: 16px;
-}
-
-.dash-money div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.dash-money dt {
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
-.dash-money dd {
-  font: 700 22px/1.2 var(--heading);
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-}
-
-.dash-money .is-approved dd {
-  color: var(--green);
-}
-
-@media (max-width: 640px) {
-  .dash-money {
-    gap: 10px 24px;
-  }
-
-  .dash-money dd {
-    font-size: 18px;
-  }
-}
-
 /* Citát nahoře na Přehledu */
 .dash-quote {
   margin: 0;
@@ -5120,4 +5079,59 @@ a.room-block-title:hover {
   .quote-text.is-longer {
     font-size: 17px;
   }
+}
+
+/* Odstín sloupců na Přehledu: sousedé se liší, ať je vidět, ve kterém sloupci/oboru člověk je. */
+:root {
+  --col-0: #246bfd;
+  --col-1: #1f9d55;
+  --col-2: #d99a00;
+  --col-3: #7a5af8;
+  --col-4: #0e9aa7;
+  --col-5: #d6409f;
+}
+
+.project-board .project-group {
+  background: color-mix(in srgb, var(--col, transparent) 7%, var(--pill-track));
+}
+
+[data-theme='dark'] .project-board .project-group {
+  background: color-mix(in srgb, var(--col, transparent) 9%, var(--pill-track));
+}
+
+.project-board .group-kicker::before,
+.board-tab::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--col, var(--muted));
+  vertical-align: 1px;
+}
+
+.board-tab::before {
+  margin-right: 0;
+}
+
+/* Hodnota zakázky na dlaždici */
+.project-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.project-value strong {
+  font: 700 15px/1.3 var(--heading);
+  letter-spacing: -0.01em;
+}
+
+.project-value .is-approved {
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 600;
 }

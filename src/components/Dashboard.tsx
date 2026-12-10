@@ -1,6 +1,5 @@
 import { addDays, todayIso } from '../lib/format';
 import { useState } from 'react';
-import { boardMoney, formatMoney, hasMoney } from '../lib/money';
 import { DEFAULT_QUOTES, formatQuote, QUOTES_TOPIC, quotesFrom } from '../lib/quotes';
 import { byPosition } from '../lib/order';
 import { sameText } from '../lib/text';
@@ -109,8 +108,7 @@ function isBurning(task: Task, today: string): boolean {
 
 export function Dashboard({ onOpenTask }: { onOpenTask: (id: string) => void }) {
   const workspace = useWorkspace();
-  const { pages, topics, notes, comments, members, me, price_items } = workspace;
-  const money = boardMoney(pages, price_items);
+  const { pages, topics, notes, comments, members, me } = workspace;
   const today = todayIso();
   const tasks = liveTasks(workspace);
   const open = tasks.filter((t) => !t.done);
@@ -178,22 +176,6 @@ export function Dashboard({ onOpenTask }: { onOpenTask: (id: string) => void }) 
       <header className="dash-head">
         <QuoteHead />
         <p className="dash-summary">{summary.length > 0 ? `${summary.join(', ')}.` : 'Všechno je v klidu.'}</p>
-        {(hasMoney(money.inPlay) || hasMoney(money.invoiced)) && (
-          <dl className="dash-money" aria-label="Peníze v zakázkách">
-            <div>
-              <dt>Ve hře</dt>
-              <dd>{formatMoney(money.inPlay)}</dd>
-            </div>
-            <div className="is-approved">
-              <dt>Z toho schváleno</dt>
-              <dd>{formatMoney(money.approved)}</dd>
-            </div>
-            <div>
-              <dt>Vyfakturováno</dt>
-              <dd>{formatMoney(money.invoiced)}</dd>
-            </div>
-          </dl>
-        )}
       </header>
 
       {/* Projekty ve sloupcích přes celou šířku: Vývoj · Software, Vývoj · Hardware, Zakázky · <obor>… */}

@@ -34,20 +34,3 @@ export function jobMoney(job: Page, items: PriceItem[]): { offered: Money; appro
   const whole = { min: price, max: price };
   return { offered: whole, approved: COMMITTED_STAGES.has(job.stage ?? '') ? whole : NO_MONEY };
 }
-
-// Peníze na Přehledu: co je ve hře (rozpracované zakázky), co z toho je schválené a co už je vyfakturované.
-export function boardMoney(pages: Page[], items: PriceItem[]) {
-  const jobs = pages.filter((p) => p.kind === 'job');
-  const open = jobs.filter((j) => j.stage !== 'vyfakturovano' && j.state !== 'done').map((j) => jobMoney(j, items));
-  const invoiced = jobs
-    .filter((j) => j.stage === 'vyfakturovano')
-    .map((j) => {
-      const money = jobMoney(j, items);
-      return hasMoney(money.approved) ? money.approved : money.offered;
-    });
-  return {
-    inPlay: sumMoney(open.map((m) => m.offered)),
-    approved: sumMoney(open.map((m) => m.approved)),
-    invoiced: sumMoney(invoiced),
-  };
-}
