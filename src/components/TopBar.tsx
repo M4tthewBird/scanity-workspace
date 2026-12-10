@@ -24,12 +24,12 @@ function SaveIndicator() {
   );
 }
 
-type TabId = 'overview' | 'dev' | 'industries' | 'jobs' | 'crm' | 'stats';
+type TabId = 'overview' | 'notes' | 'dev' | 'jobs' | 'crm' | 'stats';
 
 const TABS: { id: TabId; label: string; href: string; icon: IconName }[] = [
   { id: 'overview', label: 'Přehled', href: '#/', icon: 'home' },
+  { id: 'notes', label: 'Poznámky', href: '#/notes', icon: 'note' },
   { id: 'dev', label: 'Vývoj', href: '#/dev', icon: 'layers' },
-  { id: 'industries', label: 'Odvětví', href: '#/industries', icon: 'grid' },
   { id: 'jobs', label: 'Zakázky', href: '#/jobs', icon: 'briefcase' },
   { id: 'crm', label: 'CRM', href: '#/crm', icon: 'users' },
   { id: 'stats', label: 'Statistiky', href: '#/stats', icon: 'chart' },
@@ -40,10 +40,10 @@ function activeTab(route: Route, pageKind: string | undefined): TabId {
     case 'overview':
     case 'meeting':
       return 'overview';
-    case 'industries':
-      return 'industries';
     case 'jobs':
       return 'jobs';
+    case 'notes':
+      return 'notes';
     case 'crm':
     case 'company':
     case 'contact':
@@ -51,7 +51,8 @@ function activeTab(route: Route, pageKind: string | undefined): TabId {
     case 'stats':
       return 'stats';
     case 'page':
-      if (pageKind === 'industry') return 'industries';
+      // Obor se spravuje na Přehledu (skupiny dlaždic), vlastní kartu nemá.
+      if (pageKind === 'industry') return 'overview';
       if (pageKind === 'job' || pageKind === 'template') return 'jobs';
       return 'dev';
     default:
@@ -151,7 +152,7 @@ export function TopBar({ route, onAdd, onSearch, onSignOut }: Props) {
         <>
           <div className="sheet-backdrop" onClick={() => setMoreOpen(false)} />
           <div className="more-sheet">
-            <a className="more-link" href="#/industries"><Icon name="grid" /> Odvětví</a>
+            <a className="more-link" href="#/crm"><Icon name="users" /> CRM</a>
             <a className="more-link" href="#/stats"><Icon name="chart" /> Statistiky</a>
             <button type="button" className="more-link" onClick={onSignOut}><Icon name="back" /> Odhlásit se</button>
           </div>
@@ -160,15 +161,15 @@ export function TopBar({ route, onAdd, onSearch, onSignOut }: Props) {
 
       <nav className="bottom-nav" aria-label="Hlavní karty">
         {bottomLink('overview')}
-        {bottomLink('dev')}
+        {bottomLink('notes')}
         <button type="button" className="bottom-add" aria-label="Rychle přidat" onClick={onAdd}>
           <Icon name="plus" size={26} />
         </button>
+        {bottomLink('dev')}
         {bottomLink('jobs')}
-        {bottomLink('crm')}
         <button
           type="button"
-          className={`bottom-link ${active === 'industries' || active === 'stats' ? 'is-active' : ''}`}
+          className={`bottom-link ${active === 'stats' || active === 'crm' ? 'is-active' : ''}`}
           aria-expanded={moreOpen}
           onClick={() => setMoreOpen(!moreOpen)}
         >

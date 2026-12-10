@@ -50,9 +50,11 @@ async function fetchOptional<T>(table: TableName, orderBy: string): Promise<T[]>
 }
 
 export const hasMeetings = () => !missingTables.has('meetings');
+export const hasNotes = () => !missingTables.has('topics') && !missingTables.has('notes');
+export const hasPrices = () => !missingTables.has('price_items');
 
 export async function fetchAll(): Promise<WorkspaceData> {
-  const [members, pages, sections, tasks, companies, contacts, ideas, milestones, comments, meetings, meeting_notes] = await Promise.all([
+  const [members, pages, sections, tasks, companies, contacts, ideas, milestones, comments, meetings, meeting_notes, topics, notes, price_items] = await Promise.all([
     fetchRows<WorkspaceData['members'][number]>('members', 'name'),
     fetchRows<WorkspaceData['pages'][number]>('pages', 'position'),
     fetchRows<WorkspaceData['sections'][number]>('sections', 'position'),
@@ -64,8 +66,11 @@ export async function fetchAll(): Promise<WorkspaceData> {
     fetchRows<WorkspaceData['comments'][number]>('comments', 'created_at'),
     fetchOptional<WorkspaceData['meetings'][number]>('meetings', 'started_at'),
     fetchOptional<WorkspaceData['meeting_notes'][number]>('meeting_notes', 'position'),
+    fetchOptional<WorkspaceData['topics'][number]>('topics', 'position'),
+    fetchOptional<WorkspaceData['notes'][number]>('notes', 'position'),
+    fetchOptional<WorkspaceData['price_items'][number]>('price_items', 'position'),
   ]);
-  return { members, pages, sections, tasks, companies, contacts, ideas, milestones, comments, meetings, meeting_notes };
+  return { members, pages, sections, tasks, companies, contacts, ideas, milestones, comments, meetings, meeting_notes, topics, notes, price_items };
 }
 
 // Upsert místo insertu: opakování po výpadku spojení nesmí skončit chybou duplicity.

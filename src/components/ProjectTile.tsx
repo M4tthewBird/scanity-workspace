@@ -5,13 +5,19 @@ import { focusElement } from '../lib/focus';
 import { todayIso } from '../lib/format';
 import { groupOf, useProjectGroups } from '../lib/projectGroups';
 import { pageHref } from '../lib/useRoute';
-import { PROJECT_STATES } from '../lib/types';
-import type { Meeting, Page, ProjectState } from '../lib/types';
+import { JOB_STAGES, PROJECT_STATES } from '../lib/types';
+import type { JobStage, Meeting, Page, ProjectState } from '../lib/types';
 import { liveTasks, useWorkspace } from '../lib/useWorkspace';
 import { EditableText } from './EditableText';
 import { Icon } from './Icon';
 
-export const projectState = (page: Page): ProjectState => page.state ?? 'active';
+// Zakázka má fázi (Poptávka → Vyfakturováno) a k ní jen příznak Hoří; ostatní stavy jsou pro produkty.
+// Starší zakázky můžou mít v databázi Čekáme nebo Pozastaveno, ty se berou jako běžící.
+export const projectState = (page: Page): ProjectState => {
+  const state = page.state ?? 'active';
+  if (page.kind === 'job' && state !== 'hot' && state !== 'done') return 'active';
+  return state;
+};
 
 // Probíhající meeting: poslední zahájený, který ještě nebyl ukončen.
 export const activeMeeting = (meetings: Meeting[]): Meeting | undefined =>
@@ -107,6 +113,11 @@ function TileMenu({ page, onMove, canMoveBack, canMoveForward }: Pick<TileProps,
           <button type="button" className="btn-quiet" onClick={() => actions.update('pages', page.id, { pinned: false })}>
             <Icon name="close" size={16} /> Odebrat z přehledu
           </button>
+          {hasMeetings() && (
+            <button type="button" className="btn-quiet" onClick={() => actions.update('pages', page.id, { state: 'done' })}>
+              <Icon name="archive" size={16} /> Hotovo, do archivu
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -181,13 +192,49 @@ export function ProjectTile({ page, dropHint, dragging, onDragStart, ...menu }: 
       )}
 
       <footer className="project-foot">
-        <StatePill page={page} />
+        <ProjectStatus page={page} />
         <a className="project-meta" href={pageHref(page.id)} draggable={false}>
           {tasksLabel(open.length)}
           {overdue > 0 && <span className="is-overdue"> · {overdue} po termínu</span>}
         </a>
       </footer>
     </article>
+  );
+}
+
+// Stav projektu: u zakázky fáze a přepínač Hoří, u produktu stav.
+export function ProjectStatus({ page }: { page: Page }) {
+  return page.kind === 'job' ? <JobStatus page={page} /> : <StatePill page={page} />;
+}
+
+function JobStatus({ page }: { page: Page }) {
+  const { actions } = useWorkspace();
+  const hot = page.state === 'hot';
+  const stage = page.stage ?? 'poptavka';
+  return (
+    <span className="job-status">
+      <select
+        className={`state-pill stage-pill is-${stage}`}
+        aria-label={`Fáze: ${page.title || 'zakázka'}`}
+        value={stage}
+        onChange={(e) => actions.setJobStage(page.id, e.target.value as JobStage)}
+      >
+        {JOB_STAGES.map((s) => (
+          <option key={s.id} value={s.id}>{s.label}</option>
+        ))}
+      </select>
+      <button
+        type="button"
+        className={`hot-toggle ${hot ? 'is-on' : ''}`}
+        aria-pressed={hot}
+        aria-label={hot ? 'Hoří: vypnout' : 'Označit, že hoří'}
+        title={hot ? 'Hoří (klikněte pro vypnutí)' : 'Označit, že hoří'}
+        onClick={() => actions.update('pages', page.id, { state: hot ? 'active' : 'hot' })}
+      >
+        <Icon name="flame" size={15} />
+        {hot && <span>Hoří</span>}
+      </button>
+    </span>
   );
 }
 

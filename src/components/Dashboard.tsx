@@ -7,6 +7,7 @@ import { Icon } from './Icon';
 import { TaskListRow } from './Overview';
 import { hasMeetings } from '../lib/api';
 import { MeetingCard } from './Meetings';
+import { IdeasCard } from './Notes';
 import { ProjectBoard } from './ProjectBoard';
 import { projectState } from './ProjectTile';
 
@@ -56,7 +57,7 @@ function isBurning(task: Task, today: string): boolean {
 
 export function Dashboard({ onOpenTask }: { onOpenTask: (id: string) => void }) {
   const workspace = useWorkspace();
-  const { pages, ideas, comments, members, me } = workspace;
+  const { pages, topics, notes, comments, members, me } = workspace;
   const today = todayIso();
   const tasks = liveTasks(workspace);
   const open = tasks.filter((t) => !t.done);
@@ -74,13 +75,11 @@ export function Dashboard({ onOpenTask }: { onOpenTask: (id: string) => void }) 
   const burning = open.filter((t) => isBurning(t, today)).sort(byUrgency);
   const soon = open.filter((t) => !burning.includes(t) && t.due && t.due <= addDays(today, WEEK)).sort(byUrgency);
   const mine = open.filter((t) => t.assignee === me.user_id && !burning.includes(t) && !soon.includes(t));
-  const newIdeas = ideas.filter((i) => i.status === 'new');
   const fireCount = hotProjects.length + burning.length;
 
   const summary = [
     fireCount > 0 && plural(fireCount, 'věc hoří', 'věci hoří', 'věcí hoří'),
     soon.length > 0 && `${plural(soon.length, 'úkol', 'úkoly', 'úkolů')} tento týden`,
-    newIdeas.length > 0 && plural(newIdeas.length, 'nový nápad', 'nové nápady', 'nových nápadů'),
   ].filter(Boolean) as string[];
 
   const memberName = (id: string | null) => members.find((m) => m.user_id === id)?.name;
@@ -101,9 +100,12 @@ export function Dashboard({ onOpenTask }: { onOpenTask: (id: string) => void }) 
           href: job ? pageHref(job.id) : task ? pageHref(task.page_id) : '#/crm',
         };
       }),
-    ...ideas
-      .filter((i) => i.created_at)
-      .map((i): FeedItem => ({ key: i.id, at: i.created_at!, who: memberName(i.created_by), text: `Nápad: ${i.text}`, href: '#/dev/ideas' })),
+    ...notes
+      .filter((n) => n.created_at && n.body.trim())
+      .map((n): FeedItem => {
+        const topic = topics.find((t) => t.id === n.topic_id)?.title;
+        return { key: n.id, at: n.created_at!, who: memberName(n.created_by), text: `${topic || 'Poznámka'}: ${n.body}`, href: '#/notes' };
+      }),
     ...tasks
       .filter((t) => t.done && t.updated_at)
       .map((t): FeedItem => ({ key: t.id, at: t.updated_at!, text: `Hotovo: ${t.text || 'Nový úkol'}`, href: pageHref(t.page_id) })),
@@ -123,13 +125,18 @@ export function Dashboard({ onOpenTask }: { onOpenTask: (id: string) => void }) 
         <h1>{summary.length > 0 ? `${summary.join(', ')}.` : 'Všechno je v klidu.'}</h1>
       </header>
 
+      {/* Projekty ve sloupcích přes celou šířku: Vývoj · Software, Vývoj · Hardware, Zakázky · <obor>… */}
+      <div className="dash-board">
+        {migrated ? (
+          <ProjectBoard />
+        ) : (
+          <p className="empty-note">Dlaždice projektů potřebují v Supabase spustit <code>supabase/migration-004.sql</code>.</p>
+        )}
+      </div>
+
       <div className="dash-grid">
         <div className="dash-main">
-          {migrated ? (
-            <ProjectBoard />
-          ) : (
-            <p className="empty-note">Dlaždice projektů potřebují v Supabase spustit <code>supabase/migration-004.sql</code>.</p>
-          )}
+          <IdeasCard />
 
           {soon.length > 0 && (
             <Column title="Tento týden" count={soon.length}>
@@ -174,12 +181,6 @@ export function Dashboard({ onOpenTask }: { onOpenTask: (id: string) => void }) 
               ))}
             </ol>
           </Column>
-
-          {newIdeas.length > 0 && (
-            <a className="dash-link" href="#/dev/ideas">
-              <Icon name="bulb" size={16} /> {plural(newIdeas.length, 'nový nápad', 'nové nápady', 'nových nápadů')} čeká na roztřídění
-            </a>
-          )}
         </aside>
       </div>
     </div>

@@ -92,6 +92,9 @@ export function createWorkspaceStore(userId: string, backend: Backend = api) {
     comments: [],
     meetings: [],
     meeting_notes: [],
+    topics: [],
+    notes: [],
+    price_items: [],
     ready: false,
     loadFailed: false,
     status: 'saved',
@@ -158,9 +161,11 @@ export function createWorkspaceStore(userId: string, backend: Backend = api) {
     if (table === 'pages') {
       for (const s of state.sections) if (s.page_id === id) removed.push(rowKey('sections', s.id));
       for (const t of state.tasks) if (t.page_id === id) removed.push(rowKey('tasks', t.id));
+      for (const p of state.price_items) if (p.page_id === id) removed.push(rowKey('price_items', p.id));
       set({
         sections: state.sections.filter((s) => s.page_id !== id),
         tasks: state.tasks.filter((t) => t.page_id !== id),
+        price_items: state.price_items.filter((p) => p.page_id !== id),
       });
     }
     setRows(table, rows(table).filter((r) => r.id !== id));
@@ -593,6 +598,47 @@ export function createWorkspaceStore(userId: string, backend: Backend = api) {
     deleteMeeting(id: string) {
       for (const note of state.meeting_notes.filter((n) => n.meeting_id === id)) remove('meeting_notes', note.id);
       remove('meetings', id);
+    },
+    // Poznámky: téma je karta, poznámka jeden řádek v ní (afterId: hned za tento řádek).
+    createTopic(title = ''): string {
+      const last = byPosition(state.topics).at(-1);
+      return insert('topics', { title, position: between(last?.position), created_by: userId });
+    },
+    addPriceItem(pageId: string, title: string): string {
+      const last = byPosition(state.price_items.filter((p) => p.page_id === pageId)).at(-1);
+      return insert('price_items', {
+        page_id: pageId,
+        title: title.trim(),
+        amount: null,
+        amount_to: null,
+        unit: '',
+        status: 'draft',
+        notes: '',
+        position: between(last?.position),
+        created_by: userId,
+      });
+    },
+    /** Najde téma podle názvu bez ohledu na velikost písmen a diakritiku, nebo ho založí. */
+    ensureTopic(title: string): { id: string; title: string } {
+      const clean = title.trim();
+      const found = state.topics.find((t) => sameText(t.title, clean));
+      if (found) return { id: found.id, title: found.title };
+      const last = byPosition(state.topics).at(-1);
+      return { id: insert('topics', { title: clean, position: between(last?.position), created_by: userId }), title: clean };
+    },
+    deleteTopic(id: string) {
+      for (const note of state.notes.filter((n) => n.topic_id === id)) remove('notes', note.id);
+      remove('topics', id);
+    },
+    addNote(topicId: string, body = '', afterId?: string): string {
+      const siblings = byPosition(state.notes.filter((n) => n.topic_id === topicId));
+      const index = afterId ? siblings.findIndex((n) => n.id === afterId) + 1 : siblings.length;
+      return insert('notes', {
+        topic_id: topicId,
+        body,
+        position: between(siblings[index - 1]?.position, siblings[index]?.position),
+        created_by: userId,
+      });
     },
     addMeetingNote(meetingId: string, body: string, pageId: string | null): string {
       const last = byPosition(state.meeting_notes.filter((n) => n.meeting_id === meetingId)).at(-1);

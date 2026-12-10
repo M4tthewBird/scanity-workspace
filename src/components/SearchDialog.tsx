@@ -13,12 +13,12 @@ interface Result {
   taskId?: string;
 }
 
-const PAGE_GROUPS = { product: 'Vývoj', industry: 'Odvětví', job: 'Zakázky', template: 'Zakázky' } as const;
+const PAGE_GROUPS = { product: 'Vývoj', industry: 'Obor', job: 'Zakázky', template: 'Zakázky' } as const;
 const MAX_RESULTS = 30;
 
 export function SearchDialog({ onClose, onOpenTask }: { onClose: () => void; onOpenTask: (id: string) => void }) {
   const workspace = useWorkspace();
-  const { pages, ideas, companies, contacts, milestones } = workspace;
+  const { pages, topics, notes, companies, contacts, milestones } = workspace;
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(0);
 
@@ -32,9 +32,12 @@ export function SearchDialog({ onClose, onOpenTask }: { onClose: () => void; onO
       ...liveTasks(workspace)
         .filter((t) => matches(query, t.text, t.notes, ...(t.tags ?? [])))
         .map((t) => ({ key: t.id, group: 'Úkoly', title: t.text || 'Nový úkol', detail: pageTitle(t.page_id), href: pageHref(t.page_id), taskId: t.id })),
-      ...ideas
-        .filter((i) => matches(query, i.text, i.notes, ...(i.tags ?? [])))
-        .map((i) => ({ key: i.id, group: 'Nápady', title: i.text, href: '#/dev/ideas' })),
+      ...topics
+        .filter((t) => matches(query, t.title))
+        .map((t) => ({ key: t.id, group: 'Poznámky', title: t.title || 'Bez názvu', href: '#/notes' })),
+      ...notes
+        .filter((n) => matches(query, n.body))
+        .map((n) => ({ key: n.id, group: 'Poznámky', title: n.body, detail: topics.find((t) => t.id === n.topic_id)?.title, href: '#/notes' })),
       ...milestones
         .filter((m) => matches(query, m.title, m.notes))
         .map((m) => ({ key: m.id, group: 'Roadmapa', title: m.title || 'Bez názvu', href: '#/dev/roadmap' })),
@@ -47,7 +50,7 @@ export function SearchDialog({ onClose, onOpenTask }: { onClose: () => void; onO
     ];
     return found.slice(0, MAX_RESULTS);
     // workspace se mění s každou změnou dat, závislosti níž to pokrývají.
-  }, [query, pages, workspace.tasks, ideas, milestones, companies, contacts]);
+  }, [query, pages, workspace.tasks, topics, notes, milestones, companies, contacts]);
 
   useEffect(() => setSelected(0), [query]);
 

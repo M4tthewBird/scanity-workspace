@@ -1,5 +1,6 @@
 export type Priority = 'P1' | 'P2' | 'P3';
 export type PageKind = 'product' | 'industry' | 'job' | 'template';
+export type ProductTrack = 'software' | 'hardware';
 export type JobStage = 'poptavka' | 'nabidka' | 'realizace' | 'predano' | 'vyfakturovano';
 export type IdeaStatus = 'new' | 'considering' | 'approved' | 'rejected' | 'done';
 export type ProjectState = 'active' | 'waiting' | 'hot' | 'paused' | 'done';
@@ -32,6 +33,8 @@ export interface Page {
   status?: string;
   state?: ProjectState | null;
   pinned?: boolean;
+  // Z migration-007.sql, bez ní chybí: vývoj produktu (Software / Hardware).
+  track?: ProductTrack | null;
   created_at: string | null;
   updated_at: string | null;
 }
@@ -145,6 +148,58 @@ export interface MeetingNote {
   updated_at: string | null;
 }
 
+// Téma poznámek (karta) a jedna poznámka v něm, z migration-008.sql.
+export interface Topic {
+  id: string;
+  title: string;
+  position: number;
+  created_by: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface Note {
+  id: string;
+  topic_id: string;
+  body: string;
+  position: number;
+  created_by: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+// Položka cenotvorby zakázky, z migration-009.sql. Cena může být rozpětí (amount až amount_to).
+export type PriceUnit = '' | 'hour' | 'month';
+export type PriceStatus = 'draft' | 'sent' | 'approved' | 'rejected';
+
+export interface PriceItem {
+  id: string;
+  page_id: string;
+  title: string;
+  amount: number | null;
+  amount_to: number | null;
+  unit: PriceUnit;
+  status: PriceStatus;
+  notes: string;
+  position: number;
+  created_by: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export const PRICE_UNITS: { id: PriceUnit; label: string; suffix: string }[] = [
+  { id: '', label: 'Jednorázově', suffix: '' },
+  { id: 'hour', label: 'Za hodinu', suffix: '/hod' },
+  { id: 'month', label: 'Měsíčně', suffix: '/měs.' },
+];
+
+export const PRICE_STATUSES: { id: PriceStatus; label: string }[] = [
+  { id: 'draft', label: 'Návrh' },
+  { id: 'sent', label: 'Odesláno' },
+  { id: 'approved', label: 'Schváleno' },
+  { id: 'rejected', label: 'Zamítnuto' },
+];
+
 export interface TableRows {
   pages: Page;
   sections: Section;
@@ -156,6 +211,9 @@ export interface TableRows {
   comments: Comment;
   meetings: Meeting;
   meeting_notes: MeetingNote;
+  topics: Topic;
+  notes: Note;
+  price_items: PriceItem;
 }
 
 export type TableName = keyof TableRows;
@@ -171,10 +229,13 @@ export const TABLES: TableName[] = [
   'comments',
   'meetings',
   'meeting_notes',
+  'topics',
+  'notes',
+  'price_items',
 ];
 
 // Tabulky z novějších migrací: když v databázi ještě nejsou, appka běží dál bez nich.
-export const OPTIONAL_TABLES: TableName[] = ['meetings', 'meeting_notes'];
+export const OPTIONAL_TABLES: TableName[] = ['meetings', 'meeting_notes', 'topics', 'notes', 'price_items'];
 
 export type WorkspaceData = { members: Member[] } & { [T in TableName]: TableRows[T][] };
 
@@ -184,6 +245,11 @@ export const JOB_STAGES: { id: JobStage; label: string }[] = [
   { id: 'realizace', label: 'Realizace' },
   { id: 'predano', label: 'Předáno' },
   { id: 'vyfakturovano', label: 'Vyfakturováno' },
+];
+
+export const PRODUCT_TRACKS: { id: ProductTrack; label: string }[] = [
+  { id: 'software', label: 'Software' },
+  { id: 'hardware', label: 'Hardware' },
 ];
 
 export const PROJECT_STATES: { id: ProjectState; label: string }[] = [

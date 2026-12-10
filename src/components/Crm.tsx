@@ -45,7 +45,7 @@ export function Crm() {
     view === 'companies'
       ? downloadCsv(
           'scanity-firmy.csv',
-          ['Firma', 'Odvětví', 'Web', 'Kontaktů', 'Zakázek', 'Obrat', 'Poznámky'],
+          ['Firma', 'Obor', 'Web', 'Kontaktů', 'Zakázek', 'Obrat', 'Poznámky'],
           companies.map((c) => [
             c.name,
             industryName(c.industry_id),
@@ -91,7 +91,7 @@ export function Crm() {
         <div className="data-table" role="table" aria-label="Firmy">
           <div className="data-row data-head" role="row">
             <span role="columnheader">Firma</span>
-            <span role="columnheader">Odvětví</span>
+            <span role="columnheader">Obor</span>
             <span role="columnheader" className="num">Kontakty</span>
             <span role="columnheader" className="num">Zakázky</span>
             <span role="columnheader" className="num">Obrat</span>
@@ -184,7 +184,7 @@ export function CompanyDetail({ id }: { id: string }) {
       <div className="detail-grid">
         <div className="detail-main">
           <div className="drawer-fields">
-            <Field label="Odvětví">
+            <Field label="Obor">
               <select value={company.industry_id ?? ''} onChange={(e) => actions.update('companies', id, { industry_id: e.target.value || null })}>
                 <option value="">Nevybráno</option>
                 {byPosition(pages.filter((p) => p.kind === 'industry')).map((p) => (

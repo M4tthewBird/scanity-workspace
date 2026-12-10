@@ -3,11 +3,10 @@ import type { Session } from '@supabase/supabase-js';
 import { Login, SetPassword } from './auth/Login';
 import { CompanyDetail, ContactDetail, Crm } from './components/Crm';
 import { Dashboard } from './components/Dashboard';
-import { Ideas } from './components/Ideas';
-import { Industries } from './components/Industries';
 import { Jobs } from './components/Jobs';
 import { Logo } from './components/Logo';
 import { MeetingRoom } from './components/MeetingRoom';
+import { Notes } from './components/Notes';
 import { AllTasks } from './components/Overview';
 import { PageView } from './components/PageView';
 import { QuickAdd } from './components/QuickAdd';
@@ -110,16 +109,14 @@ function RouteView({ route, onOpenTask }: { route: Route; onOpenTask: (id: strin
       return <PageView key={route.id} pageId={route.id} onOpenTask={onOpenTask} />;
     case 'dev':
       return <DevHome />;
-    case 'ideas':
-      return <Ideas />;
     case 'tasks':
       return <AllTasks onOpenTask={onOpenTask} />;
     case 'roadmap':
       return <Roadmap />;
-    case 'industries':
-      return <Industries />;
     case 'jobs':
       return <Jobs />;
+    case 'notes':
+      return <Notes />;
     case 'crm':
       return <Crm />;
     case 'company':

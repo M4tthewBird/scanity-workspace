@@ -4,7 +4,7 @@ import type { Page } from '../lib/types';
 import { useWorkspace } from '../lib/useWorkspace';
 import { EditableText } from './EditableText';
 import { Icon } from './Icon';
-import { StatePill } from './ProjectTile';
+import { ProjectStatus } from './ProjectTile';
 
 // Stejné ovládání pro produkt i zakázku: stav, status, skupina na Přehledu, připnutí a kopie.
 export function ProjectPanel({ page }: { page: Page }) {
@@ -15,9 +15,9 @@ export function ProjectPanel({ page }: { page: Page }) {
   return (
     <div className="project-panel">
       <div className="project-panel-row">
-        <StatePill page={page} />
+        <ProjectStatus page={page} />
         <label className="inline-field">
-          Skupina
+          {page.kind === 'job' ? 'Obor' : 'Vývoj'}
           <select value={group} onChange={(e) => move(page.id, e.target.value)}>
             {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
           </select>

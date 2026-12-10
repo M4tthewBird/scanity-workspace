@@ -14,6 +14,7 @@ import { ProjectMeetingNotes } from './Meetings';
 import { ProjectPanel } from './ProjectPanel';
 import { Section, VIEW_ICONS } from './Section';
 import { SECTION_VIEWS } from '../lib/types';
+import { PriceTable } from './PriceTable';
 import { DevNav } from './Vyvoj';
 
 type Filter = 'all' | 'open' | 'mine';
@@ -26,7 +27,7 @@ const FILTERS: { id: Filter; label: string }[] = [
 
 const PARENTS: Record<PageKind, { href: string; label: string }> = {
   product: { href: '#/dev', label: 'Vývoj' },
-  industry: { href: '#/industries', label: 'Odvětví' },
+  industry: { href: '#/', label: 'Přehled' },
   job: { href: '#/jobs', label: 'Zakázky' },
   template: { href: '#/jobs', label: 'Zakázky' },
 };
@@ -133,7 +134,8 @@ export function PageView({ pageId, onOpenTask }: { pageId: string; onOpenTask: (
 
       {page.kind === 'template' && <p className="form-hint">Každá nová zakázka dostane kopii těchto úkolů.</p>}
       {projectsEnabled && (page.kind === 'job' || page.kind === 'product') && <ProjectPanel page={page} />}
-      {page.kind === 'job' && <JobPanel job={page} />}
+      {page.kind === 'job' && <JobPanel job={page} withStage={!projectsEnabled} />}
+      {page.kind === 'job' && <PriceTable pageId={page.id} />}
       {page.kind === 'industry' && <IndustryPanel industry={page} />}
 
       <div className="progress-row">

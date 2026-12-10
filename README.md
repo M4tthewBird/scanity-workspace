@@ -9,7 +9,7 @@ Repo je veřejné, a proto v něm nejsou žádná data. Data a přihlášení ř
 ### 1. Supabase
 
 1. Založte projekt na [supabase.com](https://supabase.com).
-2. V **SQL Editoru** spusťte `supabase/schema.sql` a potom `supabase/migration-002.sql` , `supabase/migration-004.sql`, `supabase/migration-005.sql` a `supabase/migration-006.sql`.
+2. V **SQL Editoru** spusťte `supabase/schema.sql` a potom `supabase/migration-002.sql` , `supabase/migration-004.sql`, `supabase/migration-005.sql`, `supabase/migration-006.sql`, `supabase/migration-007.sql`, `supabase/migration-008.sql` a `supabase/migration-009.sql`.
 3. **Authentication → Sign In / Providers**: vypněte *Allow new users to sign up*.
 4. **Authentication → URL Configuration**:
    - Site URL: `https://m4tthewbird.github.io/scanity-workspace/`
@@ -38,10 +38,10 @@ Pro dotazy nad daty bez možnosti cokoli změnit, např. přes Claude, spusťte 
 
 ## Karty appky
 
-- **Přehled**: co hoří, co běží a co se dělo.
-- **Vývoj**: produkty, společné nápady, úkoly a roadmapa.
-- **Odvětví**: velké karty se zakázkami a klienty daného odvětví.
-- **Zakázky**: kanban od poptávky po fakturu. Nová zakázka dostane kopii úkolů ze šablony.
+- **Přehled**: projekty ve sloupcích (Vývoj · Software, Vývoj · Hardware, pak jeden sloupec na každý obor zakázek), pod nimi Nápady (rychlý zápis do témat Poznámek), co hoří, tento týden a co se dělo.
+- **Vývoj**: produkty rozdělené na Software a Hardware, úkoly a roadmapa.
+- **Zakázky**: kanban od poptávky po fakturu. Nová zakázka dostane kopii úkolů ze šablony. Na stránce zakázky je Cenotvorba: položky s cenou nebo rozpětím a stavem Návrh / Odesláno / Schváleno / Zamítnuto, se součty.
+- **Poznámky**: karty s tématy (např. Realitní trh, Autobazary) a pod nimi rychlé myšlenky po řádcích. Enter = další řádek, Backspace v prázdném řádku ho smaže. Přes + Poznámka stačí napsat „Autobazary: myšlenka“. Nahradily dřívější Nápady (migrace 008 je zkopíruje).
 - **CRM**: firmy a kontakty. Založí se samy ze zakázky nebo z rychlého zápisu kontaktu, případně ručně.
 - **Statistiky**: obrat, rozpracované zakázky a úkoly.
 

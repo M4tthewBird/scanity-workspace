@@ -60,7 +60,7 @@ function NewJobForm({ onClose }: { onClose: () => void }) {
         <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
       </label>
       <label className="stack-field">
-        <span>Odvětví</span>
+        <span>Obor</span>
         <select value={industryId} onChange={(e) => setIndustryId(e.target.value)}>
           <option value="">Nevybráno</option>
           {byPosition(pages.filter((p) => p.kind === 'industry')).map((p) => (
@@ -102,6 +102,7 @@ function JobCard({ job, onDragStart }: { job: Page; onDragStart: (event: ReactPo
       onClick={() => (location.hash = pageHref(job.id))}
     >
       <a className="job-title" href={pageHref(job.id)} draggable={false} onClick={(e) => e.stopPropagation()}>
+        {job.state === 'hot' && <span className="job-hot" title="Hoří"><Icon name="flame" size={13} /></span>}
         {job.title || 'Bez názvu'}
       </a>
       {company && <p className="job-client">{company.name}</p>}
@@ -175,7 +176,7 @@ export function Jobs() {
   const exportCsv = () =>
     downloadCsv(
       'scanity-zakazky.csv',
-      ['Zakázka', 'Stav', 'Klient', 'Kontakt', 'Odvětví', 'Cena', 'Začátek', 'Termín', 'Štítky'],
+      ['Zakázka', 'Stav', 'Klient', 'Kontakt', 'Obor', 'Cena', 'Začátek', 'Termín', 'Štítky'],
       pages
         .filter((p) => p.kind === 'job')
         .map((j) => [
@@ -195,8 +196,8 @@ export function Jobs() {
     <div className="view view-wide">
       <div className="toolbar">
         <h1>Zakázky</h1>
-        <select aria-label="Filtr podle odvětví" value={industry} onChange={(e) => setIndustry(e.target.value)}>
-          <option value="">Všechna odvětví</option>
+        <select aria-label="Filtr podle oboru" value={industry} onChange={(e) => setIndustry(e.target.value)}>
+          <option value="">Všechny obory</option>
           {industries.map((p) => (
             <option key={p.id} value={p.id}>{p.title}</option>
           ))}
@@ -245,7 +246,8 @@ export function Jobs() {
 }
 
 // Obchodní údaje v záhlaví stránky zakázky. Klient a kontakt se při zápisu sami založí v CRM.
-export function JobPanel({ job }: { job: Page }) {
+// Fázi a obor ukazuje ProjectPanel nad tím; tady jen bez něj (bez migration-004.sql), ať nejsou dvakrát.
+export function JobPanel({ job, withStage = true }: { job: Page; withStage?: boolean }) {
   const { pages, companies, contacts, actions } = useWorkspace();
   const company = companies.find((c) => c.id === job.company_id);
   const contact = contacts.find((c) => c.id === job.contact_id);
@@ -253,13 +255,15 @@ export function JobPanel({ job }: { job: Page }) {
   return (
     <>
       <div className="job-panel">
-        <Field label="Stav">
-          <select value={job.stage ?? 'poptavka'} onChange={(e) => actions.setJobStage(job.id, e.target.value as JobStage)}>
-            {JOB_STAGES.map((s) => (
-              <option key={s.id} value={s.id}>{s.label}</option>
-            ))}
-          </select>
-        </Field>
+        {withStage && (
+          <Field label="Fáze">
+            <select value={job.stage ?? 'poptavka'} onChange={(e) => actions.setJobStage(job.id, e.target.value as JobStage)}>
+              {JOB_STAGES.map((s) => (
+                <option key={s.id} value={s.id}>{s.label}</option>
+              ))}
+            </select>
+          </Field>
+        )}
         <Field label="Klient">
           <CommitInput list="company-names" placeholder="Název firmy" value={company?.name ?? ''} onCommit={(name) => actions.setJobCompany(job.id, name)} />
         </Field>
@@ -276,14 +280,16 @@ export function JobPanel({ job }: { job: Page }) {
             </Field>
           </>
         )}
-        <Field label="Odvětví">
-          <select value={job.industry_id ?? ''} onChange={(e) => actions.setJobIndustry(job.id, e.target.value || null)}>
-            <option value="">Nevybráno</option>
-            {byPosition(pages.filter((p) => p.kind === 'industry')).map((p) => (
-              <option key={p.id} value={p.id}>{p.title}</option>
-            ))}
-          </select>
-        </Field>
+        {withStage && (
+          <Field label="Obor">
+            <select value={job.industry_id ?? ''} onChange={(e) => actions.setJobIndustry(job.id, e.target.value || null)}>
+              <option value="">Nevybráno</option>
+              {byPosition(pages.filter((p) => p.kind === 'industry')).map((p) => (
+                <option key={p.id} value={p.id}>{p.title}</option>
+              ))}
+            </select>
+          </Field>
+        )}
         <Field label="Cena (Kč)">
           <CommitInput
             type="number"

@@ -1,6 +1,6 @@
 import { formatPrice, todayIso } from '../lib/format';
 import { byPosition } from '../lib/order';
-import { IDEA_STATUSES, JOB_STAGES } from '../lib/types';
+import { JOB_STAGES } from '../lib/types';
 import { liveTasks, useWorkspace } from '../lib/useWorkspace';
 
 interface Bar {
@@ -35,7 +35,7 @@ function BarList({ title, bars, note }: { title: string; bars: Bar[]; note?: str
 
 export function Stats() {
   const workspace = useWorkspace();
-  const { pages, ideas, members, companies, contacts } = workspace;
+  const { pages, topics, notes, members, companies, contacts } = workspace;
   const today = todayIso();
   const tasks = liveTasks(workspace);
   const open = tasks.filter((t) => !t.done);
@@ -79,7 +79,7 @@ export function Stats() {
           })}
         />
         <BarList
-          title="Obrat podle odvětví"
+          title="Obrat podle oboru"
           note="Obrat se ukáže po vyfakturování první zakázky s cenou."
           bars={byPosition(pages.filter((p) => p.kind === 'industry'))
             .map((industry) => {
@@ -105,13 +105,15 @@ export function Stats() {
             { key: 'none', label: 'Nepřiřazeno', value: open.filter((t) => !t.assignee).length, display: String(open.filter((t) => !t.assignee).length) },
           ]}
         />
-        <BarList
-          title="Nápady podle stavu"
-          bars={IDEA_STATUSES.map((s) => {
-            const value = ideas.filter((i) => i.status === s.id).length;
-            return { key: s.id, label: s.label, value, display: String(value) };
-          })}
-        />
+        {topics.length > 0 && (
+          <BarList
+            title="Poznámky podle tématu"
+            bars={byPosition(topics).map((t) => {
+              const value = notes.filter((n) => n.topic_id === t.id && n.body.trim()).length;
+              return { key: t.id, label: t.title || 'Bez názvu', value, display: String(value) };
+            })}
+          />
+        )}
       </div>
     </div>
   );

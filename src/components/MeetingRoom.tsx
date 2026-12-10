@@ -9,7 +9,7 @@ import { liveTasks, useWorkspace } from '../lib/useWorkspace';
 import { EditableText } from './EditableText';
 import { Icon } from './Icon';
 import { formatMeetingDate, minutesSince, NoteRow } from './Meetings';
-import { StatePill } from './ProjectTile';
+import { ProjectStatus } from './ProjectTile';
 
 const TICK_MS = 30_000;
 
@@ -58,7 +58,7 @@ function ProjectBlock({ meeting, page, notes, onOpenTask }: {
               <a className="room-block-title" href={pageHref(page.id)}>{page.title || 'Bez názvu'}</a>
               <span className="project-who">{tasksLabel(open.length, overdue)}</span>
             </div>
-            <StatePill page={page} />
+            <ProjectStatus page={page} />
             <button type="button" className="icon-btn" aria-label={`Odebrat ${page.title || 'projekt'} z meetingu`} title="Odebrat z meetingu" onClick={removeBlock}>
               <Icon name="close" size={15} />
             </button>

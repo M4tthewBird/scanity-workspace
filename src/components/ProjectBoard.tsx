@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { byPosition } from '../lib/order';
-import { groupOf, NO_GROUP, SCANITY, useProjectGroups } from '../lib/projectGroups';
+import { DEV_UNSORTED, groupOf, NO_GROUP, useProjectGroups } from '../lib/projectGroups';
 import { pageHref } from '../lib/useRoute';
 import type { Page } from '../lib/types';
 import { dropIndex, usePointerDrag } from '../lib/usePointerDrag';
@@ -42,7 +42,8 @@ function resolveTarget(x: number, y: number, id: string): Target | null {
   const el = document.elementFromPoint(x, y);
   const groupEl = el?.closest<HTMLElement>('[data-group]');
   if (!groupEl?.dataset.group) return null;
-  const hit = dropIndex(el, '[data-tile]', x, y, true);
+  // Sloupce: dlaždice jsou pod sebou, rozhoduje svislá poloha.
+  const hit = dropIndex(el, '[data-tile]', x, y, false);
   const overId = hit?.item.dataset.tile ?? null;
   if (overId === id) return { group: groupEl.dataset.group, overId: null, before: false };
   return { group: groupEl.dataset.group, overId, before: hit?.before ?? false };
@@ -75,7 +76,7 @@ function Tiles({ items, drag, onDragStart }: {
 export function ProjectBoard() {
   const { pages, actions } = useWorkspace();
   const swap = useSwap();
-  const { industries, options, pinnedIn, normalize, move, duplicate } = useProjectGroups();
+  const { industries, options, pinnedIn, normalize, move, duplicate, devGroups, devLabel, createProduct } = useProjectGroups();
   const [showArchive, setShowArchive] = useState(false);
   const archived = pages
     .filter((p) => (p.kind === 'job' || p.kind === 'product') && p.state === 'done')
@@ -107,27 +108,37 @@ export function ProjectBoard() {
 
   return (
     <div className={`project-board ${drag ? 'is-dragging-tile' : ''}`} onClickCapture={onClickCapture}>
-      <section className={groupClass(SCANITY)} data-group={SCANITY}>
-        <header className="group-head">
-          <h2 className="group-name is-fixed">Scanity</h2>
-          <AddButton
-            label="Přidat produkt"
-            candidates={products.filter((p) => !p.pinned && p.state !== 'done')}
-            onPick={(id) => actions.update('pages', id, { pinned: true })}
-            onCreate={(title) => actions.createPage('product', { title, icon: '📦', pinned: true })}
-          />
-        </header>
-        <div className="project-grid">
-          <Tiles items={pinnedIn(SCANITY)} drag={drag} onDragStart={onDragStart} />
-          {pinnedIn(SCANITY).length === 0 && <p className="empty-note drop-note">Žádný produkt. Přidejte ho plusem u názvu.</p>}
-        </div>
-      </section>
+      <div className="board-columns">
+      {devGroups.map((group) => {
+        const items = pinnedIn(group);
+        // Nezařazené jen když v něm něco je nebo se nad něj táhne (bez migration-007.sql je jedinou skupinou).
+        if (group === DEV_UNSORTED && devGroups.length > 1 && items.length === 0 && !drag) return null;
+        return (
+          <section className={`${groupClass(group)} is-dev`} data-group={group} key={group}>
+            <header className="group-head">
+              {devGroups.length > 1 && <span className="group-kicker">Vývoj</span>}
+              <h2 className="group-name is-fixed">{devLabel(group)}</h2>
+              <AddButton
+                label="Přidat produkt"
+                candidates={products.filter((p) => !p.pinned && p.state !== 'done' && normalize(groupOf(p)) === group)}
+                onPick={(id) => actions.update('pages', id, { pinned: true })}
+                onCreate={(title) => createProduct(group, { title, pinned: true })}
+              />
+            </header>
+            <div className="project-grid">
+              <Tiles items={items} drag={drag} onDragStart={onDragStart} />
+              {items.length === 0 && <p className="empty-note drop-note">Žádný produkt. Přidejte ho plusem u názvu nebo sem některý přetáhněte.</p>}
+            </div>
+          </section>
+        );
+      })}
 
       {groups.map((industry, index) => {
         const items = pinnedIn(industry.id);
         return (
           <section className={groupClass(industry.id)} data-group={industry.id} key={industry.id}>
             <header className="group-head">
+              <span className="group-kicker">Zakázky</span>
               <EditableText
                 className="group-name"
                 placeholder="Název oboru"
@@ -144,10 +155,10 @@ export function ProjectBoard() {
                 onCreate={(title) => createJob(title, industry.id)}
               />
               <div className="group-actions">
-                <button type="button" className="icon-btn group-up" aria-label="Posunout obor výš" disabled={index === 0} onClick={() => swap(groups, index, -1)}>
+                <button type="button" className="icon-btn group-left" aria-label="Posunout obor doleva" disabled={index === 0} onClick={() => swap(groups, index, -1)}>
                   <Icon name="back" size={15} />
                 </button>
-                <button type="button" className="icon-btn group-down" aria-label="Posunout obor níž" disabled={index === groups.length - 1} onClick={() => swap(groups, index, 1)}>
+                <button type="button" className="icon-btn group-right" aria-label="Posunout obor doprava" disabled={index === groups.length - 1} onClick={() => swap(groups, index, 1)}>
                   <Icon name="back" size={15} />
                 </button>
                 {items.length === 0 && (
@@ -168,6 +179,7 @@ export function ProjectBoard() {
       {(loose.length > 0 || drag) && (
         <section className={groupClass(NO_GROUP)} data-group={NO_GROUP}>
           <header className="group-head">
+            <span className="group-kicker">Zakázky</span>
             <h2 className="group-name">Bez oboru</h2>
           </header>
           <div className="project-grid">
@@ -177,14 +189,16 @@ export function ProjectBoard() {
         </section>
       )}
 
-      <div className="board-foot">
         <button
           type="button"
-          className="btn-quiet"
+          className="board-add-column"
           onClick={() => actions.createPage('industry', { title: '', icon: '🗂️', pinned: true })}
         >
           <Icon name="plus" size={16} /> Nový obor
         </button>
+      </div>
+
+      <div className="board-foot">
         {archived.length > 0 && (
           <button type="button" className="btn-quiet" aria-expanded={showArchive} onClick={() => setShowArchive(!showArchive)}>
             <Icon name="archive" size={16} /> Archiv <span className="count">{archived.length}</span>
