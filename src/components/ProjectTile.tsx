@@ -9,6 +9,7 @@ import { JOB_STAGES, PROJECT_STATES } from '../lib/types';
 import type { JobStage, Meeting, Page, ProjectState } from '../lib/types';
 import { liveTasks, useWorkspace } from '../lib/useWorkspace';
 import { EditableText } from './EditableText';
+import { EmojiPicker } from './EmojiPicker';
 import { Icon } from './Icon';
 
 // Zakázka má fázi (Poptávka → Vyfakturováno) a k ní jen příznak Hoří; ostatní stavy jsou pro produkty.
@@ -133,10 +134,11 @@ export function ProjectTile({ page, dropHint, dragging, onDragStart, ...menu }: 
   const overdue = open.filter((t) => t.due && t.due < today).length;
   const contact = contacts.find((c) => c.id === page.contact_id);
   const company = companies.find((c) => c.id === page.company_id);
-  const who =
-    page.kind === 'job'
-      ? [contact?.name, company && company.name !== page.title ? company.name : null].filter(Boolean).join(' · ')
-      : '';
+  // Pro koho to je: firma (a kontakt), u zakázky bez firmy aspoň kontakt.
+  const companyName = company && company.name !== page.title ? company.name : null;
+  const client = page.kind === 'job' ? (companyName ?? contact?.name ?? null) : null;
+  const person = companyName ? contact?.name : null;
+  const colorsEnabled = workspace.pages.some((p) => p.color !== undefined);
   const classes = ['project-tile', `is-${state}`, dragging && 'is-drag-source', dropHint && `drop-${dropHint}`];
   const meeting = activeMeeting(workspace.meetings);
   const notes = workspace.meeting_notes.filter((n) => n.page_id === page.id && n.body.trim());
@@ -150,20 +152,33 @@ export function ProjectTile({ page, dropHint, dragging, onDragStart, ...menu }: 
   };
 
   return (
-    <article className={classes.filter(Boolean).join(' ')} data-tile={page.id}>
+    <article className={classes.filter(Boolean).join(' ')} data-tile={page.id} data-color={page.color || undefined}>
       <header
         className="project-head"
         title="Přetáhněte pro přesun, s Alt nebo Ctrl pro kopii"
         onPointerDown={(event) => {
-          if ((event.target as HTMLElement).closest('.tile-menu')) return;
+          if ((event.target as HTMLElement).closest('.tile-menu, .emoji-picker')) return;
           onDragStart(event, page);
         }}
       >
         <span className="project-grip" aria-hidden="true"><Icon name="grip" size={14} /></span>
-        <span className="project-icon" aria-hidden="true">{page.icon || '📄'}</span>
+        <EmojiPicker
+          variant="tile"
+          label={`Ikona a barva: ${page.title || 'projekt'}`}
+          value={page.icon}
+          onChange={(icon) => actions.update('pages', page.id, { icon })}
+          color={page.color}
+          onColorChange={colorsEnabled ? (color) => actions.update('pages', page.id, { color }) : undefined}
+          colorHint={colorsEnabled ? undefined : 'Barvy karet potřebují v Supabase spustit migration-010.sql.'}
+        />
         <div className="project-name">
           <a className="project-title" href={pageHref(page.id)} draggable={false}>{page.title || 'Bez názvu'}</a>
-          {who && <span className="project-who">{who}</span>}
+          {client && (
+            <span className="project-client" title={[client, person].filter(Boolean).join(' · ')}>
+              <strong>{client}</strong>
+              {person && <span>{person}</span>}
+            </span>
+          )}
         </div>
         <TileMenu page={page} {...menu} />
       </header>

@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
+import { useColumnOrder } from '../lib/columnOrder';
+import { formatMoney, hasMoney, jobMoney, sumMoney } from '../lib/money';
 import { byPosition } from '../lib/order';
 import { DEV_UNSORTED, groupOf, NO_GROUP, useProjectGroups } from '../lib/projectGroups';
 import { pageHref } from '../lib/useRoute';
@@ -8,6 +10,7 @@ import { dropIndex, usePointerDrag } from '../lib/usePointerDrag';
 import type { PointerDrag } from '../lib/usePointerDrag';
 import { useWorkspace } from '../lib/useWorkspace';
 import { EditableText } from './EditableText';
+import { PageIcon } from './PageIcon';
 import { Icon } from './Icon';
 import { AddButton, ProjectTile } from './ProjectTile';
 
@@ -73,9 +76,81 @@ function Tiles({ items, drag, onDragStart }: {
   );
 }
 
+interface Column {
+  key: string;
+  label: string;
+  kicker: string;
+  items: Page[];
+  dev?: boolean;
+  industry?: Page;
+}
+
+const isTyping = (target: EventTarget | null) =>
+  target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+
+// Procházení sloupců: šipky nad pásem, klik na název sloupce a klávesy ← → (mimo psaní).
+function useBoardNav(keys: string[]) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState<string[]>([]);
+
+  const measure = useCallback(() => {
+    const strip = ref.current;
+    if (!strip) return;
+    const box = strip.getBoundingClientRect();
+    const seen = [...strip.querySelectorAll<HTMLElement>('[data-group]')]
+      .filter((el) => {
+        const r = el.getBoundingClientRect();
+        // Sloupec se počítá jako vidět, když je ho v pásu aspoň polovina.
+        return Math.min(r.right, box.right) - Math.max(r.left, box.left) >= r.width / 2;
+      })
+      .map((el) => el.dataset.group!);
+    setVisible((prev) => (prev.join() === seen.join() ? prev : seen));
+  }, []);
+
+  useEffect(() => {
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [measure, keys.join()]);
+
+  const scrollTo = (key: string) => {
+    const strip = ref.current;
+    const el = strip?.querySelector<HTMLElement>(`[data-group="${CSS.escape(key)}"]`);
+    if (!strip || !el) return;
+    const padding = parseFloat(getComputedStyle(strip).paddingLeft) || 0;
+    strip.scrollTo({ left: el.offsetLeft - padding, behavior: 'smooth' });
+  };
+
+  const first = keys.findIndex((k) => visible.includes(k));
+  const last = keys.length - 1 - [...keys].reverse().findIndex((k) => visible.includes(k));
+  const canBack = first > 0;
+  const canForward = visible.length > 0 && last < keys.length - 1;
+  const step = (direction: -1 | 1) => {
+    const target = direction < 0 ? keys[first - 1] : keys[first + 1];
+    if (target) scrollTo(target);
+  };
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || isTyping(event.target)) return;
+      if (document.querySelector('.popover, .icon-popover, [role="dialog"]')) return;
+      if (event.key === 'ArrowLeft' && canBack) {
+        event.preventDefault();
+        step(-1);
+      } else if (event.key === 'ArrowRight' && canForward) {
+        event.preventDefault();
+        step(1);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
+  return { ref, visible, canBack, canForward, step, scrollTo, onScroll: measure };
+}
+
 export function ProjectBoard() {
-  const { pages, actions } = useWorkspace();
-  const swap = useSwap();
+  const { pages, price_items, actions } = useWorkspace();
   const { industries, options, pinnedIn, normalize, move, duplicate, devGroups, devLabel, createProduct } = useProjectGroups();
   const [showArchive, setShowArchive] = useState(false);
   const archived = pages
@@ -106,89 +181,119 @@ export function ProjectBoard() {
     actions.update('pages', id, { pinned: true });
   };
 
+  // Všechny sloupce v jednom seznamu, ať jdou řadit a procházet šipkami.
+  const columns: Column[] = [];
+  for (const group of devGroups) {
+    const items = pinnedIn(group);
+    // Nezařazené jen když v něm něco je nebo se nad něj táhne (bez migration-007.sql je jedinou skupinou).
+    if (group === DEV_UNSORTED && devGroups.length > 1 && items.length === 0 && !drag) continue;
+    columns.push({ key: group, label: devLabel(group), kicker: devGroups.length > 1 ? 'Vývoj' : '', items, dev: true });
+  }
+  for (const industry of groups) {
+    columns.push({ key: industry.id, label: industry.title || 'Bez názvu', kicker: 'Zakázky', items: pinnedIn(industry.id), industry });
+  }
+  if (loose.length > 0 || drag) columns.push({ key: NO_GROUP, label: 'Bez oboru', kicker: 'Zakázky', items: loose });
+
+  const { sorted, moveColumn } = useColumnOrder(columns.map((c) => c.key));
+  const ordered = sorted.map((key) => columns.find((c) => c.key === key)!);
+  const nav = useBoardNav(ordered.map((c) => c.key));
+
+  const columnSum = (items: Page[]) =>
+    sumMoney(items.filter((p) => p.kind === 'job').map((p) => jobMoney(p, price_items).offered));
+
+  const renderColumn = (column: Column, index: number) => {
+    const { key, items, industry } = column;
+    const sum = columnSum(items);
+    return (
+      <section className={`${groupClass(key)} ${column.dev ? 'is-dev' : ''}`} data-group={key} key={key}>
+        <header className="group-head">
+          {column.kicker && <span className="group-kicker">{column.kicker}</span>}
+          {industry ? (
+            <EditableText
+              className="group-name"
+              placeholder="Název oboru"
+              aria-label="Název oboru"
+              table="pages"
+              rowId={industry.id}
+              value={industry.title}
+              onValueChange={(title) => actions.update('pages', industry.id, { title }, true)}
+            />
+          ) : (
+            <h2 className="group-name is-fixed">{column.label}</h2>
+          )}
+          {column.dev ? (
+            <AddButton
+              label="Přidat produkt"
+              candidates={products.filter((p) => !p.pinned && p.state !== 'done' && normalize(groupOf(p)) === key)}
+              onPick={(id) => actions.update('pages', id, { pinned: true })}
+              onCreate={(title) => createProduct(key, { title, pinned: true })}
+            />
+          ) : industry ? (
+            <AddButton
+              label="Přidat projekt"
+              candidates={freeJobs}
+              onPick={(id) => pinJob(id, industry.id)}
+              onCreate={(title) => createJob(title, industry.id)}
+            />
+          ) : null}
+          {hasMoney(sum) && <span className="group-sum" title="Hodnota zakázek ve sloupci">{formatMoney(sum)}</span>}
+          <div className="group-actions">
+            <button type="button" className="icon-btn group-left" aria-label={`Posunout sloupec ${column.label} doleva`} title="Posunout sloupec doleva" disabled={index === 0} onClick={() => moveColumn(key, -1)}>
+              <Icon name="back" size={15} />
+            </button>
+            <button type="button" className="icon-btn group-right" aria-label={`Posunout sloupec ${column.label} doprava`} title="Posunout sloupec doprava" disabled={index === ordered.length - 1} onClick={() => moveColumn(key, 1)}>
+              <Icon name="back" size={15} />
+            </button>
+            {industry && items.length === 0 && (
+              <button type="button" className="icon-btn" aria-label="Skrýt prázdný obor" title="Skrýt prázdný obor" onClick={() => actions.update('pages', industry.id, { pinned: false })}>
+                <Icon name="close" size={15} />
+              </button>
+            )}
+          </div>
+        </header>
+        <div className="project-grid">
+          <Tiles items={items} drag={drag} onDragStart={onDragStart} />
+          {items.length === 0 && (
+            <p className="empty-note drop-note">
+              {key === NO_GROUP
+                ? 'Sem pusťte projekt bez oboru'
+                : column.dev
+                  ? 'Žádný produkt. Přidejte ho plusem u názvu nebo sem některý přetáhněte.'
+                  : 'Prázdný obor. Přidejte projekt plusem u názvu nebo sem některý přetáhněte.'}
+            </p>
+          )}
+        </div>
+      </section>
+    );
+  };
+
   return (
     <div className={`project-board ${drag ? 'is-dragging-tile' : ''}`} onClickCapture={onClickCapture}>
-      <div className="board-columns">
-      {devGroups.map((group) => {
-        const items = pinnedIn(group);
-        // Nezařazené jen když v něm něco je nebo se nad něj táhne (bez migration-007.sql je jedinou skupinou).
-        if (group === DEV_UNSORTED && devGroups.length > 1 && items.length === 0 && !drag) return null;
-        return (
-          <section className={`${groupClass(group)} is-dev`} data-group={group} key={group}>
-            <header className="group-head">
-              {devGroups.length > 1 && <span className="group-kicker">Vývoj</span>}
-              <h2 className="group-name is-fixed">{devLabel(group)}</h2>
-              <AddButton
-                label="Přidat produkt"
-                candidates={products.filter((p) => !p.pinned && p.state !== 'done' && normalize(groupOf(p)) === group)}
-                onPick={(id) => actions.update('pages', id, { pinned: true })}
-                onCreate={(title) => createProduct(group, { title, pinned: true })}
-              />
-            </header>
-            <div className="project-grid">
-              <Tiles items={items} drag={drag} onDragStart={onDragStart} />
-              {items.length === 0 && <p className="empty-note drop-note">Žádný produkt. Přidejte ho plusem u názvu nebo sem některý přetáhněte.</p>}
-            </div>
-          </section>
-        );
-      })}
-
-      {groups.map((industry, index) => {
-        const items = pinnedIn(industry.id);
-        return (
-          <section className={groupClass(industry.id)} data-group={industry.id} key={industry.id}>
-            <header className="group-head">
-              <span className="group-kicker">Zakázky</span>
-              <EditableText
-                className="group-name"
-                placeholder="Název oboru"
-                aria-label="Název oboru"
-                table="pages"
-                rowId={industry.id}
-                value={industry.title}
-                onValueChange={(title) => actions.update('pages', industry.id, { title }, true)}
-              />
-              <AddButton
-                label="Přidat projekt"
-                candidates={freeJobs}
-                onPick={(id) => pinJob(id, industry.id)}
-                onCreate={(title) => createJob(title, industry.id)}
-              />
-              <div className="group-actions">
-                <button type="button" className="icon-btn group-left" aria-label="Posunout obor doleva" disabled={index === 0} onClick={() => swap(groups, index, -1)}>
-                  <Icon name="back" size={15} />
-                </button>
-                <button type="button" className="icon-btn group-right" aria-label="Posunout obor doprava" disabled={index === groups.length - 1} onClick={() => swap(groups, index, 1)}>
-                  <Icon name="back" size={15} />
-                </button>
-                {items.length === 0 && (
-                  <button type="button" className="icon-btn" aria-label="Skrýt prázdný obor" title="Skrýt prázdný obor" onClick={() => actions.update('pages', industry.id, { pinned: false })}>
-                    <Icon name="close" size={15} />
-                  </button>
-                )}
-              </div>
-            </header>
-            <div className="project-grid">
-              <Tiles items={items} drag={drag} onDragStart={onDragStart} />
-              {items.length === 0 && <p className="empty-note drop-note">Prázdný obor. Přidejte projekt plusem u názvu nebo sem některý přetáhněte.</p>}
-            </div>
-          </section>
-        );
-      })}
-
-      {(loose.length > 0 || drag) && (
-        <section className={groupClass(NO_GROUP)} data-group={NO_GROUP}>
-          <header className="group-head">
-            <span className="group-kicker">Zakázky</span>
-            <h2 className="group-name">Bez oboru</h2>
-          </header>
-          <div className="project-grid">
-            <Tiles items={loose} drag={drag} onDragStart={onDragStart} />
-            {loose.length === 0 && <p className="empty-note drop-note">Sem pusťte projekt bez oboru</p>}
+      {ordered.length > 1 && (
+        <nav className="board-nav" aria-label="Sloupce">
+          <button type="button" className="icon-btn board-step" aria-label="Předchozí sloupec" title="Předchozí sloupec (←)" disabled={!nav.canBack} onClick={() => nav.step(-1)}>
+            <Icon name="back" size={18} />
+          </button>
+          <div className="board-tabs">
+            {ordered.map((c) => (
+              <button
+                type="button"
+                key={c.key}
+                className={`board-tab ${nav.visible.includes(c.key) ? 'is-visible' : ''}`}
+                onClick={() => nav.scrollTo(c.key)}
+              >
+                {c.label}
+                <span className="count">{c.items.length}</span>
+              </button>
+            ))}
           </div>
-        </section>
+          <button type="button" className="icon-btn board-step is-next" aria-label="Další sloupec" title="Další sloupec (→)" disabled={!nav.canForward} onClick={() => nav.step(1)}>
+            <Icon name="back" size={18} />
+          </button>
+        </nav>
       )}
-
+      <div className="board-columns" ref={nav.ref} onScroll={nav.onScroll}>
+        {ordered.map(renderColumn)}
         <button
           type="button"
           className="board-add-column"
@@ -210,7 +315,7 @@ export function ProjectBoard() {
         <section className="archive" aria-label="Archiv hotových projektů">
           {archived.map((page) => (
             <div className="archive-row" key={page.id}>
-              <span aria-hidden="true">{page.icon || '📄'}</span>
+              <PageIcon icon={page.icon} className="inline-icon" />
               <a href={pageHref(page.id)}>{page.title || 'Bez názvu'}</a>
               <span className="archive-group">{options.find((o) => o.id === normalize(groupOf(page)))?.label}</span>
               {page.status && <span className="archive-status">{page.status}</span>}

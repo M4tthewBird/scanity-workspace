@@ -4,6 +4,7 @@ import { hasNotes } from '../lib/api';
 import { focusElement } from '../lib/focus';
 import { byPosition } from '../lib/order';
 import { QUICK_TOPIC, splitTopic } from '../lib/quickNote';
+import { QUOTES_TOPIC } from '../lib/quotes';
 import { sameText } from '../lib/text';
 import type { Note, Topic } from '../lib/types';
 import { useWorkspace } from '../lib/useWorkspace';
@@ -158,11 +159,13 @@ export function IdeasCard() {
   const { topics, notes, actions } = useWorkspace();
   const [topicId, setTopicId] = useState('');
   const [draft, setDraft] = useState('');
-  const ordered = byPosition(topics).filter((t) => t.title.trim() && !sameText(t.title, QUICK_TOPIC));
+  // Citáty nejsou nápady: do výběru ani do posledních nepatří.
+  const quoteTopic = topics.find((t) => sameText(t.title, QUOTES_TOPIC));
+  const ordered = byPosition(topics).filter((t) => t.title.trim() && !sameText(t.title, QUICK_TOPIC) && t !== quoteTopic);
   const titleOf = (id: string) => topics.find((t) => t.id === id)?.title || 'Bez tématu';
   // Čerstvě vložená poznámka ještě nemá created_at ze serveru, patří úplně nahoru.
   const recent = notes
-    .filter((n) => n.body.trim())
+    .filter((n) => n.body.trim() && n.topic_id !== quoteTopic?.id)
     .sort((a, b) => (b.created_at ?? '9999').localeCompare(a.created_at ?? '9999'))
     .slice(0, RECENT_IDEAS);
 

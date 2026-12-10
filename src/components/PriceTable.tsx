@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { hasPrices } from '../lib/api';
+import { formatRange } from '../lib/money';
 import { byPosition } from '../lib/order';
 import { PRICE_STATUSES, PRICE_UNITS } from '../lib/types';
 import type { PriceItem, PriceUnit } from '../lib/types';
@@ -7,13 +8,8 @@ import { useWorkspace } from '../lib/useWorkspace';
 import { EditableText } from './EditableText';
 import { Icon } from './Icon';
 
-const number = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 0 });
-
-function formatRange(from: number | null, to: number | null, unit: PriceUnit = ''): string {
-  if (from === null) return '';
-  const suffix = PRICE_UNITS.find((u) => u.id === unit)?.suffix ?? '';
-  const range = to !== null && to !== from ? `${number.format(from)}–${number.format(to)}` : number.format(from);
-  return `${range} Kč${suffix}`;
+function formatPriceRange(from: number | null, to: number | null, unit: PriceUnit = ''): string {
+  return formatRange(from, to, PRICE_UNITS.find((u) => u.id === unit)?.suffix ?? '');
 }
 
 // „15000-25000“, „15-25000“, „15 000–25 000 Kč“, „10k“ i „15–25 tis.“ → { amount, amount_to }.
@@ -40,7 +36,7 @@ export function parseRange(text: string): { amount: number | null; amount_to: nu
 
 function PriceInput({ item }: { item: PriceItem }) {
   const { actions } = useWorkspace();
-  const shown = formatRange(item.amount, item.amount_to);
+  const shown = formatPriceRange(item.amount, item.amount_to);
   const [draft, setDraft] = useState(shown);
   const [editing, setEditing] = useState(false);
   useEffect(() => {
@@ -51,7 +47,7 @@ function PriceInput({ item }: { item: PriceItem }) {
     setEditing(false);
     const next = parseRange(draft);
     if (next.amount !== item.amount || next.amount_to !== item.amount_to) actions.update('price_items', item.id, next);
-    setDraft(formatRange(next.amount, next.amount_to));
+    setDraft(formatPriceRange(next.amount, next.amount_to));
   };
 
   return (
@@ -136,7 +132,7 @@ function sum(items: PriceItem[]): string {
   if (priced.length === 0) return '';
   const from = priced.reduce((total, i) => total + (i.amount ?? 0), 0);
   const to = priced.reduce((total, i) => total + (i.amount_to ?? i.amount ?? 0), 0);
-  return formatRange(from, to);
+  return formatPriceRange(from, to);
 }
 
 // Cenotvorba zakázky: položky, cena nebo rozpětí, jednorázově / za hodinu / měsíčně a stav schválení.
@@ -200,7 +196,7 @@ export function PriceTable({ pageId }: { pageId: string }) {
           {recurring.map((i) => (
             <div key={i.id}>
               <dt>{i.title || 'Bez názvu'}</dt>
-              <dd>{formatRange(i.amount, i.amount_to, i.unit)}</dd>
+              <dd>{formatPriceRange(i.amount, i.amount_to, i.unit)}</dd>
             </div>
           ))}
         </dl>

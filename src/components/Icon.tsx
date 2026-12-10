@@ -16,6 +16,7 @@ const PATHS = {
   calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',
   back: 'M15 5l-7 7 7 7',
+  upload: 'M12 20V9M7 13l5-5 5 5M5 4h14',
   download: 'M12 4v11M7 11l5 5 5-5M5 20h14',
   flag: 'M5 21V4h13l-3 4 3 4H5',
   bulb: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1 1 1.6h5c0-.6.4-1.2 1-1.6A6 6 0 0 0 12 3Z',

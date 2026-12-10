@@ -104,7 +104,16 @@ export function PageView({ pageId, onOpenTask }: { pageId: string; onOpenTask: (
       )}
 
       <header className="page-header">
-        <EmojiPicker value={page.icon || '📄'} onChange={(icon) => actions.update('pages', page.id, { icon })} />
+        <EmojiPicker
+          value={page.icon}
+          onChange={(icon) => actions.update('pages', page.id, { icon })}
+          color={page.color}
+          onColorChange={
+            page.color !== undefined && (page.kind === 'job' || page.kind === 'product')
+              ? (color) => actions.update('pages', page.id, { color })
+              : undefined
+          }
+        />
         <div className="page-heading">
           <EditableText
             className="page-title"

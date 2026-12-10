@@ -116,15 +116,6 @@ body::before {
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.7'/%3E%3C/svg%3E");
 }
 
-.point-cloud {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-
 ::selection {
   background: var(--accent-soft);
 }
@@ -4737,5 +4728,396 @@ a.room-block-title:hover {
   .price-delete {
     grid-row: 2;
     grid-column: 3;
+  }
+}
+
+/* Barvy dlaždic (pages.color). Míchají se s --raised, takže sedí ve světlém i tmavém režimu. */
+:root {
+  --tile-blue: color-mix(in srgb, var(--raised) 84%, #246bfd);
+  --tile-green: color-mix(in srgb, var(--raised) 82%, #1f9d55);
+  --tile-yellow: color-mix(in srgb, var(--raised) 72%, #f2c94c);
+  --tile-orange: color-mix(in srgb, var(--raised) 80%, #f79009);
+  --tile-red: color-mix(in srgb, var(--raised) 85%, #d64545);
+  --tile-purple: color-mix(in srgb, var(--raised) 83%, #7a5af8);
+  --tile-gray: color-mix(in srgb, var(--raised) 84%, #6b7280);
+}
+
+.project-tile[data-color='blue'],
+.swatch.tile-blue { background: var(--tile-blue); }
+.project-tile[data-color='green'],
+.swatch.tile-green { background: var(--tile-green); }
+.project-tile[data-color='yellow'],
+.swatch.tile-yellow { background: var(--tile-yellow); }
+.project-tile[data-color='orange'],
+.swatch.tile-orange { background: var(--tile-orange); }
+.project-tile[data-color='red'],
+.swatch.tile-red { background: var(--tile-red); }
+.project-tile[data-color='purple'],
+.swatch.tile-purple { background: var(--tile-purple); }
+.project-tile[data-color='gray'],
+.swatch.tile-gray { background: var(--tile-gray); }
+
+/* Ikona: emoji nebo nahraný obrázek */
+.page-icon-img {
+  display: block;
+  width: 1.15em;
+  height: 1.15em;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.project-head .emoji-picker {
+  margin: -2px 0 0 -4px;
+}
+
+.project-head .project-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.project-head .project-icon:hover {
+  background: var(--hover);
+}
+
+.project-head .project-icon .page-icon-img {
+  width: 26px;
+  height: 26px;
+}
+
+.page-icon .page-icon-img {
+  width: 34px;
+  height: 34px;
+  margin: 2px 0;
+}
+
+.inline-icon.page-icon-img {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  vertical-align: -3px;
+}
+
+.product-icon.page-icon-img {
+  width: 22px;
+  height: 22px;
+}
+
+.icon-popover {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+
+.icon-popover .emoji-grid {
+  position: static;
+  grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
+  max-width: none;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+.icon-popover .emoji-grid button {
+  height: 34px;
+}
+
+.emoji-grid button.is-current {
+  background: var(--accent-soft);
+}
+
+.icon-upload {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.icon-preview.page-icon-img {
+  width: 28px;
+  height: 28px;
+}
+
+.icon-hint {
+  flex: 1 0 100%;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.icon-error {
+  color: var(--red);
+  font-size: 12px;
+}
+
+.tile-colors {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.swatch {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+}
+
+.swatch.is-none {
+  background: linear-gradient(135deg, var(--raised) 45%, var(--line-strong) 45%, var(--line-strong) 55%, var(--raised) 55%);
+}
+
+.swatch[aria-checked='true'] {
+  box-shadow: 0 0 0 2px var(--raised), 0 0 0 4px var(--accent);
+}
+
+/* Pro koho to je: firma výrazně, kontakt vedle ní */
+.project-client {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+  align-self: flex-start;
+  max-width: 100%;
+  margin-top: 5px;
+  padding: 3px 9px;
+  background: var(--gray-soft);
+  border-radius: 9px;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.project-client strong {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.project-client span {
+  color: var(--text-soft);
+}
+
+/* Procházení sloupců Přehledu */
+.board-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.board-step {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  background: var(--raised);
+  border-radius: 50%;
+  box-shadow: var(--shadow-soft);
+}
+
+.board-step.is-next .icon {
+  transform: rotate(180deg);
+}
+
+.board-tabs {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+  padding: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.board-tab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 100px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.board-tab:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.board-tab.is-visible {
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: var(--shadow-soft);
+}
+
+.board-columns {
+  position: relative;
+  scroll-behavior: smooth;
+}
+
+.group-sum {
+  flex: 1 0 100%;
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Peníze na Přehledu */
+.dash-money {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 36px;
+  margin-top: 16px;
+}
+
+.dash-money div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dash-money dt {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.dash-money dd {
+  font: 700 22px/1.2 var(--heading);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-money .is-approved dd {
+  color: var(--green);
+}
+
+@media (max-width: 640px) {
+  .dash-money {
+    gap: 10px 24px;
+  }
+
+  .dash-money dd {
+    font-size: 18px;
+  }
+}
+
+/* Citát nahoře na Přehledu */
+.dash-quote {
+  margin: 0;
+}
+
+.dash-quote blockquote {
+  margin: 0;
+}
+
+.quote-text {
+  display: block;
+  max-width: 30em;
+  padding: 0;
+  color: var(--text);
+  font: 600 30px/1.2 var(--heading);
+  letter-spacing: -0.035em;
+  text-align: left;
+  cursor: pointer;
+}
+
+.quote-text::before {
+  content: '„';
+}
+
+.quote-text::after {
+  content: '“';
+}
+
+.quote-text.is-long {
+  font-size: 23px;
+  letter-spacing: -0.025em;
+}
+
+.quote-text.is-longer {
+  font-size: 19px;
+  letter-spacing: -0.015em;
+}
+
+.dash-quote figcaption {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  min-height: 20px;
+  margin-top: 6px;
+}
+
+.quote-author {
+  color: var(--text-soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.quote-author::before {
+  content: '— ';
+}
+
+.quote-edit {
+  color: var(--muted);
+  font-size: 12px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.dash-quote:hover .quote-edit,
+.quote-edit:focus-visible {
+  opacity: 1;
+}
+
+.quote-edit:hover {
+  color: var(--accent);
+}
+
+.dash-summary {
+  margin-top: 14px;
+  color: var(--text-soft);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+@media (hover: none) {
+  .quote-edit {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 640px) {
+  .quote-text {
+    font-size: 23px;
+  }
+
+  .quote-text.is-long,
+  .quote-text.is-longer {
+    font-size: 17px;
   }
 }

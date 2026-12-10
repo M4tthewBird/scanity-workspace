@@ -7,6 +7,7 @@ import { pageHref } from '../lib/useRoute';
 import type { Meeting, MeetingNote, Page } from '../lib/types';
 import { liveTasks, useWorkspace } from '../lib/useWorkspace';
 import { EditableText } from './EditableText';
+import { PageIcon } from './PageIcon';
 import { Icon } from './Icon';
 import { formatMeetingDate, minutesSince, NoteRow } from './Meetings';
 import { ProjectStatus } from './ProjectTile';
@@ -53,7 +54,7 @@ function ProjectBlock({ meeting, page, notes, onOpenTask }: {
       <header className="room-block-head">
         {page ? (
           <>
-            <span className="project-icon" aria-hidden="true">{page.icon || '📄'}</span>
+            <PageIcon icon={page.icon} className="project-icon" />
             <div className="room-block-name">
               <a className="room-block-title" href={pageHref(page.id)}>{page.title || 'Bez názvu'}</a>
               <span className="project-who">{tasksLabel(open.length, overdue)}</span>
@@ -212,7 +213,7 @@ export function MeetingRoom({ id, onOpenTask }: { id: string; onOpenTask: (id: s
                     aria-pressed={inMeeting.has(p.id)}
                     onClick={() => addProject(p.id)}
                   >
-                    <span aria-hidden="true">{p.icon || '📄'}</span>
+                    <PageIcon icon={p.icon} className="inline-icon" />
                     <span className="room-pick-title">{p.title || 'Bez názvu'}</span>
                     <Icon name={inMeeting.has(p.id) ? 'check' : 'plus'} size={14} />
                   </button>

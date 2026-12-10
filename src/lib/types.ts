@@ -35,6 +35,8 @@ export interface Page {
   pinned?: boolean;
   // Z migration-007.sql, bez ní chybí: vývoj produktu (Software / Hardware).
   track?: ProductTrack | null;
+  /** Barva dlaždice (migration-010.sql); undefined = sloupec v databázi ještě není. */
+  color?: string | null;
   created_at: string | null;
   updated_at: string | null;
 }
@@ -186,6 +188,18 @@ export interface PriceItem {
   created_at: string | null;
   updated_at: string | null;
 }
+
+// Barva pozadí dlaždice (pages.color, migration-010.sql). Odstíny jsou v styles.css (--tile-*).
+export const TILE_COLORS: { id: string; label: string }[] = [
+  { id: '', label: 'Bez barvy' },
+  { id: 'blue', label: 'Modrá' },
+  { id: 'green', label: 'Zelená' },
+  { id: 'yellow', label: 'Žlutá' },
+  { id: 'orange', label: 'Oranžová' },
+  { id: 'red', label: 'Červená' },
+  { id: 'purple', label: 'Fialová' },
+  { id: 'gray', label: 'Šedá' },
+];
 
 export const PRICE_UNITS: { id: PriceUnit; label: string; suffix: string }[] = [
   { id: '', label: 'Jednorázově', suffix: '' },

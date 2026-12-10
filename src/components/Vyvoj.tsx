@@ -5,6 +5,7 @@ import { PRODUCT_TRACKS } from '../lib/types';
 import type { Page } from '../lib/types';
 import { liveTasks, useWorkspace } from '../lib/useWorkspace';
 import { Icon } from './Icon';
+import { PageIcon } from './PageIcon';
 
 type Active = 'dev' | 'tasks' | 'roadmap' | string;
 
@@ -47,7 +48,7 @@ export function DevHome() {
     return (
       <div className="product-item" key={product.id}>
         <a className="product-row" href={pageHref(product.id)}>
-          <span className="product-icon">{product.icon}</span>
+          <PageIcon icon={product.icon} className="product-icon" />
           <span className="product-name">{product.title || 'Bez názvu'}</span>
           <span className="product-meta">
             {productMilestones > 0 && <span>Roadmapa {productMilestones}</span>}

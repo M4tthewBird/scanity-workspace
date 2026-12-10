@@ -1,11 +1,15 @@
 import { addDays, todayIso } from '../lib/format';
+import { useState } from 'react';
+import { boardMoney, formatMoney, hasMoney } from '../lib/money';
+import { DEFAULT_QUOTES, formatQuote, QUOTES_TOPIC, quotesFrom } from '../lib/quotes';
 import { byPosition } from '../lib/order';
+import { sameText } from '../lib/text';
 import { pageHref } from '../lib/useRoute';
 import type { Task } from '../lib/types';
 import { liveTasks, useWorkspace } from '../lib/useWorkspace';
 import { Icon } from './Icon';
 import { TaskListRow } from './Overview';
-import { hasMeetings } from '../lib/api';
+import { hasMeetings, hasNotes } from '../lib/api';
 import { MeetingCard } from './Meetings';
 import { IdeasCard } from './Notes';
 import { ProjectBoard } from './ProjectBoard';
@@ -38,6 +42,54 @@ interface FeedItem {
   href: string;
 }
 
+// Citát nahoře na Přehledu: náhodný při načtení, klik ukáže další. Vlastní citáty jsou řádky
+// tématu „Citáty“ v Poznámkách („text — autor“); dokud tam nic není, platí výchozí sada.
+function QuoteHead() {
+  const { topics, notes, actions } = useWorkspace();
+  const { quotes, topic } = quotesFrom(topics, notes);
+  const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1_000_000));
+  const quote = quotes[seed % quotes.length];
+
+  const next = () => {
+    if (quotes.length < 2) return;
+    let value = seed;
+    while (value % quotes.length === seed % quotes.length) value = Math.floor(Math.random() * 1_000_000);
+    setSeed(value);
+  };
+
+  // Téma Citáty se založí s výchozí sadou, ať jde upravovat a mazat, a otevře se Poznámky.
+  const edit = () => {
+    if (!topic) {
+      const id = actions.ensureTopic(QUOTES_TOPIC).id;
+      for (const q of DEFAULT_QUOTES) actions.addNote(id, formatQuote(q));
+    }
+    location.hash = '#/notes';
+  };
+
+  return (
+    <figure className="dash-quote">
+      <blockquote>
+        <button
+          type="button"
+          className={`quote-text ${quote.text.length > 200 ? 'is-longer' : quote.text.length > 110 ? 'is-long' : ''}`}
+          title="Další citát"
+          onClick={next}
+        >
+          {quote.text}
+        </button>
+      </blockquote>
+      <figcaption>
+        {quote.author && <span className="quote-author">{quote.author}</span>}
+        {hasNotes() && (
+          <button type="button" className="quote-edit" onClick={edit}>
+            Upravit citáty
+          </button>
+        )}
+      </figcaption>
+    </figure>
+  );
+}
+
 function Column({ title, count, className, children }: { title: string; count?: number; className?: string; children: React.ReactNode }) {
   return (
     <section className={`dash-block ${className ?? ''}`}>
@@ -57,7 +109,8 @@ function isBurning(task: Task, today: string): boolean {
 
 export function Dashboard({ onOpenTask }: { onOpenTask: (id: string) => void }) {
   const workspace = useWorkspace();
-  const { pages, topics, notes, comments, members, me } = workspace;
+  const { pages, topics, notes, comments, members, me, price_items } = workspace;
+  const money = boardMoney(pages, price_items);
   const today = todayIso();
   const tasks = liveTasks(workspace);
   const open = tasks.filter((t) => !t.done);
@@ -82,6 +135,7 @@ export function Dashboard({ onOpenTask }: { onOpenTask: (id: string) => void }) 
     soon.length > 0 && `${plural(soon.length, 'úkol', 'úkoly', 'úkolů')} tento týden`,
   ].filter(Boolean) as string[];
 
+  const isQuoteTopic = (id: string) => sameText(topics.find((t) => t.id === id)?.title ?? '', QUOTES_TOPIC);
   const memberName = (id: string | null) => members.find((m) => m.user_id === id)?.name;
   const pageOf = (id: string) => pages.find((p) => p.id === id);
   const taskOf = (id: string) => workspace.tasks.find((t) => t.id === id);
@@ -101,7 +155,7 @@ export function Dashboard({ onOpenTask }: { onOpenTask: (id: string) => void }) 
         };
       }),
     ...notes
-      .filter((n) => n.created_at && n.body.trim())
+      .filter((n) => n.created_at && n.body.trim() && !isQuoteTopic(n.topic_id))
       .map((n): FeedItem => {
         const topic = topics.find((t) => t.id === n.topic_id)?.title;
         return { key: n.id, at: n.created_at!, who: memberName(n.created_by), text: `${topic || 'Poznámka'}: ${n.body}`, href: '#/notes' };
@@ -122,7 +176,24 @@ export function Dashboard({ onOpenTask }: { onOpenTask: (id: string) => void }) 
   return (
     <div className="view dash">
       <header className="dash-head">
-        <h1>{summary.length > 0 ? `${summary.join(', ')}.` : 'Všechno je v klidu.'}</h1>
+        <QuoteHead />
+        <p className="dash-summary">{summary.length > 0 ? `${summary.join(', ')}.` : 'Všechno je v klidu.'}</p>
+        {(hasMoney(money.inPlay) || hasMoney(money.invoiced)) && (
+          <dl className="dash-money" aria-label="Peníze v zakázkách">
+            <div>
+              <dt>Ve hře</dt>
+              <dd>{formatMoney(money.inPlay)}</dd>
+            </div>
+            <div className="is-approved">
+              <dt>Z toho schváleno</dt>
+              <dd>{formatMoney(money.approved)}</dd>
+            </div>
+            <div>
+              <dt>Vyfakturováno</dt>
+              <dd>{formatMoney(money.invoiced)}</dd>
+            </div>
+          </dl>
+        )}
       </header>
 
       {/* Projekty ve sloupcích přes celou šířku: Vývoj · Software, Vývoj · Hardware, Zakázky · <obor>… */}
